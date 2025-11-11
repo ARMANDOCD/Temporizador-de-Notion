@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temporizador Diario Manual</title>
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    background: #fafafa;
+    font-family: monospace;
+  }
+
+  #timer {
+    font-size: 3em;
+    margin-bottom: 20px;
+  }
+
+  button {
+    font-size: 1.1em;
+    padding: 8px 18px;
+    margin: 4px;
+    cursor: pointer;
+  }
+
+  small {
+    color: #666;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div id="timer">00:00:00</div>
+
+<div>
+  <button onclick="startTimer()">Iniciar</button>
+  <button onclick="pauseTimer()">Pausar</button>
+  <button onclick="resetTimer()">Reiniciar</button>
+</div>
+
+<small>El contador se reinicia automáticamente cada día a las 00:00.</small>
+
+<script>
+const display = document.getElementById("timer");
+
+let timer = null;
+let seconds = 0;
+let currentDay = getTodayKey();
+
+// Obtiene la clave del día (por ejemplo "2025-11-11")
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+
+// Carga segundos guardados si es el mismo día
+function loadSavedTime() {
+  const savedDay = localStorage.getItem("day");
+  if (savedDay === currentDay) {
+    seconds = parseInt(localStorage.getItem("seconds_" + currentDay)) || 0;
+  } else {
+    // Es un nuevo día, limpiar datos
+    seconds = 0;
+    localStorage.setItem("day", currentDay);
+    localStorage.setItem("seconds_" + currentDay, 0);
+  }
+}
+
+// Actualiza la pantalla
+function updateDisplay() {
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+
+  display.textContent =
+    `${hrs.toString().padStart(2,'0')}:` +
+    `${mins.toString().padStart(2,'0')}:` +
+    `${secs.toString().padStart(2,'0')}`;
+}
+
+// Incrementa cada segundo (mientras esté activo)
+function tick() {
+  const today = getTodayKey();
+  if (today !== currentDay) {
+    // Nuevo día detectado → reiniciar contador
+    currentDay = today;
+    seconds = 0;
+  }
+  seconds++;
+  localStorage.setItem("day", currentDay);
+  localStorage.setItem("seconds_" + currentDay, seconds);
+  updateDisplay();
+}
+
+// --- Controles manuales ---
+
+function startTimer() {
+  if (timer !== null) return; // evita múltiples intervalos
+  timer = setInterval(tick, 1000);
+}
+
+function pauseTimer() {
+  clearInterval(timer);
+  timer = null;
+}
+
+function resetTimer() {
+  pauseTimer();
+  seconds = 0;
+  localStorage.setItem("seconds_" + currentDay, 0);
+  updateDisplay();
+}
+
+// --- Inicialización ---
+loadSavedTime();
+updateDisplay();
+</script>
+
+</body>
+</html>
